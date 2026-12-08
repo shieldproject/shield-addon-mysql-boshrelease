@@ -29,4 +29,7 @@ cmake -DCMAKE_INSTALL_PREFIX:PATH=${BOSH_INSTALL_TARGET} \
       -DFORCE_INSOURCE_BUILD=1 \
       -DWITH_SSL=system
 
-make -j$CPUS && make install
+# MySQL 8.4 cc1plus (sql/gis boost code) needs ~2GB per job; -j$CPUS gets OOM-killed
+MEM_JOBS=$(awk '/MemTotal/ {j=int($2/2097152); print (j<1?1:j)}' /proc/meminfo)
+JOBS=$(( CPUS < MEM_JOBS ? CPUS : MEM_JOBS ))
+make -j$JOBS && make install
